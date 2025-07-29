@@ -8,8 +8,8 @@ import lombok.Setter;
 @Setter
 public class S3SaverRequest {
 
-  String key;   // 키값
-  S3Type type;  // UserUrl or postUrl
-  Long refId;   // 기본키
+  String key;
+  S3Type type;
+  Long refId;
 
 }
