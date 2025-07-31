@@ -21,8 +21,8 @@
             required
           >
             <option value="">게시판을 선택하세요</option>
-            <option value="free">자유게시판</option>
-            <option value="group">단체 관련 게시판</option>
+            <option :value="BOARD_TYPES.FREE">자유게시판</option>
+            <option :value="BOARD_TYPES.GROUP">단체 관련 게시판</option>
           </select>
         </div>
 
@@ -90,6 +90,7 @@ import { ref, computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { QuillEditor } from '@vueup/vue-quill';
 import '@vueup/vue-quill/dist/vue-quill.snow.css';
+import { boardAPI, validatePostData, BOARD_TYPES } from '@/api/board.js';
 
 const router = useRouter();
 const route = useRoute();
@@ -132,13 +133,28 @@ const isFormValid = computed(() => {
 onMounted(() => {
   const boardType = route.query.type;
   if (boardType && ['free', 'group'].includes(boardType)) {
-    formData.value.boardType = boardType;
+    // 쿼리 파라미터의 타입을 BOARD_TYPES 상수에 맞게 변환
+    if (boardType === 'free') {
+      formData.value.boardType = BOARD_TYPES.FREE;
+    } else if (boardType === 'group') {
+      formData.value.boardType = BOARD_TYPES.GROUP;
+    }
   }
 });
 
 // 에디터 준비 완료
 const onEditorReady = (quill) => {
   console.log('에디터 준비 완료:', quill);
+  
+  // 브라우저 경고 억제 (선택사항)
+  const originalWarn = console.warn;
+  console.warn = (...args) => {
+    if (args[0] && typeof args[0] === 'string' && 
+        args[0].includes('DOMNodeInserted')) {
+      return; // 이 경고는 무시
+    }
+    originalWarn.apply(console, args);
+  };
   
   // 에디터가 준비된 후 한국어 라벨 추가
   setTimeout(() => {
@@ -189,31 +205,37 @@ const getContentText = (content) => {
 const handleSubmit = async () => {
   if (!isFormValid.value) return;
 
+  // 클라이언트 측 유효성 검사
+  const validation = validatePostData(formData.value);
+  if (!validation.isValid) {
+    alert(validation.errors.join('\n'));
+    return;
+  }
+
   isSubmitting.value = true;
   
   try {
     // content를 안전하게 처리
     const contentText = getContentText(formData.value.content);
     
-    // TODO: 실제 API 호출로 게시글 저장
-    const postData = {
+    // API 호출로 게시글 저장
+    const result = await boardAPI.createPost({
       boardType: formData.value.boardType,
       title: formData.value.title.trim(),
       content: contentText.trim(),
-      contentHtml: formData.value.content, // 원본 HTML도 함께 저장
-      createdAt: new Date().toISOString()
-    };
+      imageUrl: null // 현재는 이미지 업로드 기능 없음
+    });
     
-    console.log('게시글 저장:', postData);
-    
-    // 임시로 2초 지연
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    
-    // 성공 시 게시판으로 이동
-    router.push('/bulletin');
+    if (result.success) {
+      alert(result.message || '게시글이 성공적으로 작성되었습니다.');
+      // 성공 시 게시판으로 이동
+      router.push('/bulletin');
+    } else {
+      alert(result.message || '게시글 작성에 실패했습니다.');
+    }
   } catch (error) {
     console.error('게시글 작성 실패:', error);
-    alert('게시글 작성에 실패했습니다. 다시 시도해주세요.');
+    alert('게시글 작성 중 오류가 발생했습니다. 다시 시도해주세요.');
   } finally {
     isSubmitting.value = false;
   }
