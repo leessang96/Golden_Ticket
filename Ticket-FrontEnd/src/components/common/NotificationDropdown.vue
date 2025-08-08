@@ -1,5 +1,5 @@
 <template>
-  <!-- 알림 아이콘 -->
+  <!-- 알림 아이콘 (데스크톱에서만 표시) -->
   <div class="notification-container">
     <button class="notification-btn" @click="toggleNotificationModal" :class="{ 'active': isNotificationModalOpen }">
       <span class="notification-icon">🔔</span>
@@ -459,34 +459,10 @@ defineExpose({
   background-color: #e9ecef;
 }
 
-/* 모바일 대응 */
+/* 모바일에서는 숨김 */
 @media (max-width: 768px) {
-  .notification-modal {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 90%;
-    max-width: 380px;
-    max-height: 70vh;
-    margin-top: 0;
-    border-radius: 16px;
-  }
-  
-  .notification-header {
-    padding: 16px 20px;
-  }
-  
-  .notification-card {
-    padding: 14px 16px;
-  }
-  
-  .notification-content {
-    padding: 10px;
-  }
-  
-  .no-notifications {
-    padding: 40px 20px;
+  .notification-container {
+    display: none;
   }
 }
 </style>
